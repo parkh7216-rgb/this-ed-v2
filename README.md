@@ -1,6 +1,6 @@
 # 우리 국어하자
 
-맞춤법 조항별 연습, 지문 학습, 사용자가 직접 입력하거나 사진으로 넣은 지문으로 만드는 AI 독해 문제를 제공하는 웹 앱입니다.
+맞춤법 조항별 연습, 지문 학습, 사용자가 직접 입력하거나 사진으로 넣은 지문으로 만드는 AI 독해 문제를 제공하는 웹 앱입니다. 맞춤법 기본 문항은 조항 예시 두 개를 함께 판별하도록 구성하며, 문항마다 서로 다른 선지 5개와 선지별 해설을 제공합니다. 실제로 답을 제출한 문항의 지문·선지 조합만 이 브라우저에 기록해 가능한 한 반복을 늦춥니다.
 
 ## 실행
 
@@ -13,7 +13,8 @@ AI 문제 생성을 쓰려면 서버 실행 환경에 `MANUS_API_URL`과 `MANUS_
 ```bash
 node --check app.js
 node --check server.js
-node --test tests/server.test.js
+node --check quiz-engine.js
+node --test tests/quiz-engine.test.js tests/server.test.js
 ```
 
 ## 자료 추가

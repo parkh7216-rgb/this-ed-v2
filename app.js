@@ -73,26 +73,17 @@ function chapterPicker() { return `<div class="rule-grid">${Object.entries(chapt
 function spelling() {
   shell(`${heading('SPELLING PRACTICE','맞춤법','공부할 장과 조항을 직접 골라서 풀어 보세요.')}
     <section class="panel"><div class="panel-title"><h2>조항 선택</h2><span class="muted">현재 ${selectedChapters.size}개 선택</span></div>${chapterPicker()}<div class="actions"><button class="chip" id="selectAll">${selectedChapters.size===chapterRules.length?'전체 해제':'전체 선택'}</button></div></section>
-    <section class="panel"><div class="panel-title"><h2>문항 수</h2><span class="muted">복수 규칙을 묻는 고난도 보기도 포함돼요.</span></div><div class="chips" style="margin-top:15px">${[10,20,30].map(n=>`<button class="chip ${count===n?'on':''}" data-count="${n}">${n}문항</button>`).join('')}</div><div class="notice">문제마다 선택지가 다시 섞여 나와요. 정답을 고르면 자세한 해설을 확인할 수 있습니다.</div><div class="actions"><button class="btn" id="startSpelling">선택한 조항으로 풀기 →</button><span class="muted">기본 자료 + 새 고난도 보기</span></div></section>`, 'spelling');
+    <section class="panel"><div class="panel-title"><h2>문항 수</h2><span class="muted">두 표현의 관계를 함께 판단하는 고난도 보기</span></div><div class="chips" style="margin-top:15px">${[10,20,30].map(n=>`<button class="chip ${count===n?'on':''}" data-count="${n}">${n}문항</button>`).join('')}</div><div class="notice">${selectedChapters.size?'모든 문항은 서로 다른 5개 선지로 구성돼요. 답을 제출한 문제는 가능한 한 다음 세트에서 건너뜁니다. 선택 범위의 문항 수가 설정한 수보다 적으면 준비된 문제만 출제됩니다.':'문제를 풀려면 조항을 하나 이상 선택해 주세요.'}</div><div class="actions"><button class="btn" id="startSpelling" ${selectedChapters.size?'':'disabled'}>선택한 조항으로 풀기 →</button><span class="muted">기본 자료 + 고난도 보기</span></div></section>`, 'spelling');
   $.querySelectorAll('[data-rule]').forEach(button=>button.addEventListener('click',()=>{const rule=button.dataset.rule;selectedChapters.has(rule)?selectedChapters.delete(rule):selectedChapters.add(rule);LS.set('mc_selected',[...selectedChapters]);spelling();}));
   $.querySelectorAll('[data-chapter-group]').forEach(button=>button.addEventListener('click',()=>{const rules=chapterGroups[button.dataset.chapterGroup];if(rules.every(rule=>selectedChapters.has(rule)))rules.forEach(rule=>selectedChapters.delete(rule));else rules.forEach(rule=>selectedChapters.add(rule));LS.set('mc_selected',[...selectedChapters]);spelling();}));
   $.querySelectorAll('[data-count]').forEach(button=>button.addEventListener('click',()=>{count=+button.dataset.count;spelling();}));
   document.getElementById('selectAll').onclick=()=>{selectedChapters=selectedChapters.size===chapterRules.length?new Set():new Set(chapterRules);LS.set('mc_selected',[...selectedChapters]);spelling();};
-  document.getElementById('startSpelling').onclick=()=>{const chosen=R.filter(item=>selectedChapters.has(item.c));const additional=additionalSpellingQuestions.filter(item=>selectedChapters.has(item.c));startQuiz(makeMixedSet([...chosen.map(makeRuleQuestion),...additional],count,'맞춤법'));};
+  document.getElementById('startSpelling').onclick=()=>{const chosen=R.filter(item=>selectedChapters.has(item.c)).map(item=>MCQuiz.makeRuleQuestion(item)).filter(Boolean);const additional=additionalSpellingQuestions.filter(item=>selectedChapters.has(item.c));startQuiz(makeMixedSet([...chosen,...additional],count,'맞춤법'));};
 }
-function makeRuleQuestion(rule) {
-  const positive = [], negative = [];
-  if (rule.A.length>=4) positive.push('positive'); if (rule.B.length>=4) negative.push('negative');
-  const mode=shuffle([...positive,...negative])[0] || 'positive';
-  let correct, wrong, prompt;
-  const decode=entry=>String(entry).split('>');
-  if (mode==='positive') { correct=shuffle(rule.A)[0]; const correctForms=new Set(rule.A); wrong=shuffle(rule.B.filter(item=>!correctForms.has(decode(item)[1]))).slice(0,4); prompt=rule.y; }
-  else { const bad=shuffle(rule.B)[0]; correct=bad; const repaired=decode(bad)[1]; wrong=shuffle(rule.A.filter(item=>item!==repaired)).slice(0,4); prompt=rule.n; }
-  const options=shuffle([correct,...wrong].map(decode)); const answer=options.findIndex(([label])=>label===decode(correct)[0]);
-  const rationale=rule.e+'\n\n'+options.map(([shown, fixed])=>fixed?`✗ ${shown} → ${fixed}`:`○ ${shown}`).join('\n');
-  return {c:rule.c,q:`[${rule.h}] ${prompt}`,o:options.map(([shown])=>shown),a:answer,e:rationale};
+function makeMixedSet(items, amount, label) {
+  const selected=MCQuiz.selectQuestions(items,amount,LS.get(MCQuiz.RECENT_KEY,[]));
+  return selected.items.map(item=>({...item,section:label}));
 }
-function makeMixedSet(items, amount, label) { const list=shuffle(items); return list.length?shuffle(list.slice(0,Math.min(amount,list.length))).map(item=>({...item,section:label})):[]; }
 function passageHome() {
   shell(`${heading('PASSAGE PRACTICE','지문','원문을 받은 뒤 실제 지문 자료만 이곳에 추가할게요.')}
     <section class="panel center"><span class="tag">원문 대기</span><h2>아직 추가된 지문이 없어요.</h2><p class="subheading">지문은 보내주시는 자료를 확인한 뒤 등록하겠습니다. 맞춤법 원칙·보기형 문제는 모두 맞춤법 탭으로 옮겼어요.</p><div class="actions" style="justify-content:center"><button class="btn secondary" id="toMine">내 지문으로 문제 만들기 →</button></div></section>`, 'passages');
@@ -195,7 +186,7 @@ function showProfile(edit=false) {
   document.getElementById('profileForm').addEventListener('submit',event=>{event.preventDefault();const nick=document.getElementById('nickname').value.trim().slice(0,12);if(!nick)return;profile={...profile,nick,id:profile.id||uidCode()};LS.set('mc_p',profile);syncOwnRecord().catch(()=>{});home();});
   const cancel=document.getElementById('cancelEdit');if(cancel)cancel.onclick=home;
 }
-function startQuiz(items) { if(!items.length){activeTab==='spelling'?spelling():passageHome('선택한 항목에는 준비된 문제가 없어요.');return;}quiz={items,index:0,correct:0,wrong:[],answered:false};renderQuestion();window.scrollTo({top:0,behavior:'smooth'}); }
+function startQuiz(items) { const playable=items.filter(MCQuiz.isValidQuestion);if(playable.length<items.length)console.warn('선지가 5개가 아니거나 정답 번호가 잘못된 문항을 제외했습니다.');if(!playable.length){activeTab==='spelling'?spelling():passageHome('선택한 항목에는 다섯 선지가 준비된 문제가 없어요.');return;}quiz={items:playable,index:0,correct:0,wrong:[],answered:false};renderQuestion();window.scrollTo({top:0,behavior:'smooth'}); }
 function renderQuestion() {
   const item=quiz.items[quiz.index];quiz.answered=false;
   const labels=['①','②','③','④','⑤'];
@@ -205,6 +196,7 @@ function renderQuestion() {
 }
 function answer(choice) {
   if(quiz.answered)return;quiz.answered=true;const item=quiz.items[quiz.index],isCorrect=choice===item.a;
+  LS.set(MCQuiz.RECENT_KEY,MCQuiz.rememberQuestion(LS.get(MCQuiz.RECENT_KEY,[]),item));
   if(isCorrect)quiz.correct++;else quiz.wrong.push({...item,userAnswer:choice});record(item.c||item.section,isCorrect);
   document.querySelectorAll('[data-answer]').forEach(button=>{button.disabled=true;const value=+button.dataset.answer;if(value===item.a)button.classList.add('correct');else if(value===choice)button.classList.add('wrong');});
   const feedback=document.getElementById('feedback');feedback.innerHTML=`<div class="explanation"><strong>${isCorrect?'맞았어요!':'아쉬워요. 다시 짚어 봐요.'}</strong><br>${esc(item.e||'정답을 확인했어요.')}${!isCorrect?`<br><br><b>정답:</b> ${esc(item.o[item.a])}`:''}</div><div class="actions"><button class="btn" id="nextQuestion">${quiz.index+1<quiz.items.length?'다음 문제 →':'결과 보기 →'}</button></div>`;

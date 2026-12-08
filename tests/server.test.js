@@ -29,7 +29,7 @@ test('health, static allowlist, private paths and HTTP methods', async () => wit
   const home = await fetch(base + '/');
   assert.equal(home.status, 200);
   assert.equal(home.headers.get('x-frame-options'), null);
-  for (const file of ['/style.css', '/app.js', '/question-data.js', '/extra-questions.js', '/scan-passage-questions.js', '/manus-routes.json'])
+  for (const file of ['/style.css', '/app.js', '/question-data.js', '/extra-questions.js', '/scan-passage-questions.js', '/quiz-engine.js', '/manus-routes.json'])
     assert.equal((await fetch(base + file)).status, 200, file);
   for (const url of ['/.git/config', '/server.js', '/Dockerfile', '/tests/server.test.js', '/TODO.md', '/package.json', '/api/not-real'])
     assert.equal((await fetch(base + url)).status, 404, url);

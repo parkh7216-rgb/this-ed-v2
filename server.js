@@ -16,6 +16,7 @@ const PUBLIC_FILES = Object.freeze({
   '/question-data.js': ['question-data.js', 'text/javascript; charset=utf-8'],
   '/extra-questions.js': ['extra-questions.js', 'text/javascript; charset=utf-8'],
   '/scan-passage-questions.js': ['scan-passage-questions.js', 'text/javascript; charset=utf-8'],
+  '/quiz-engine.js': ['quiz-engine.js', 'text/javascript; charset=utf-8'],
   '/manus-routes.json': ['manus-routes.json', 'application/json; charset=utf-8'],
   '/config.js': ['config.js', 'text/javascript; charset=utf-8'],
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
